@@ -1,9 +1,12 @@
 package id.flutter.flutter_background_service;
 
 import android.app.ActivityManager;
+import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.content.ServiceConnection;
 import android.os.Handler;
+import android.os.IBinder;
 import android.util.Log;
 
 import androidx.annotation.NonNull;
@@ -36,6 +39,7 @@ public class FlutterBackgroundServicePlugin implements FlutterPlugin, MethodCall
     private final Map<Object, EventChannel.EventSink> eventSinks = new HashMap<>();
 
     private Context context;
+    private ServiceConnection backgroundServiceConnection;
 
     public static final Pipe servicePipe = new Pipe();
     public static final Pipe mainPipe = new Pipe();
@@ -73,11 +77,32 @@ public class FlutterBackgroundServicePlugin implements FlutterPlugin, MethodCall
         boolean isForeground = config.isForeground();
         Intent intent = new Intent(context, BackgroundService.class);
 
-        if (isForeground) {
-            ContextCompat.startForegroundService(context, intent);
-        } else {
-            context.startService(intent);
+        try {
+            if (isForeground) {
+                ContextCompat.startForegroundService(context, intent);
+            } else {
+                context.startService(intent);
+            }
+        } catch (IllegalStateException exception) {
+            bindService(intent);
         }
+    }
+
+    private void bindService(Intent intent) {
+        if (backgroundServiceConnection != null) return;
+
+        ServiceConnection connection = new ServiceConnection() {
+            @Override
+            public void onServiceConnected(ComponentName name, IBinder service) {}
+
+            @Override
+            public void onServiceDisconnected(ComponentName name) {}
+        };
+
+        if (!context.bindService(intent, connection, Context.BIND_AUTO_CREATE)) {
+            throw new IllegalStateException("Failed to bind background service");
+        }
+        backgroundServiceConnection = connection;
     }
 
     @Override
@@ -169,6 +194,11 @@ public class FlutterBackgroundServicePlugin implements FlutterPlugin, MethodCall
 
     @Override
     public void onDetachedFromEngine(@NonNull FlutterPluginBinding binding) {
+        if (backgroundServiceConnection != null) {
+            context.unbindService(backgroundServiceConnection);
+            backgroundServiceConnection = null;
+        }
+
         mainPipe.removeListener(listener);
 
         channel.setMethodCallHandler(null);
