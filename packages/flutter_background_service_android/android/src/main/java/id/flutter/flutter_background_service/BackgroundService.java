@@ -71,6 +71,28 @@ public class BackgroundService extends Service implements MethodChannel.MethodCa
         return lockStatic;
     }
 
+    static synchronized void acquireWakeLockIfEnabled(Context context, Config config) {
+        if (!config.shouldAcquireWakeLock()) {
+            return;
+        }
+
+        WakeLock wakeLock = getLock(context);
+        if (!wakeLock.isHeld()) {
+            wakeLock.acquire();
+        }
+    }
+
+    static synchronized void releaseWakeLock() {
+        if (lockStatic == null) {
+            return;
+        }
+
+        if (lockStatic.isHeld()) {
+            lockStatic.release();
+        }
+        lockStatic = null;
+    }
+
     @Override
     public IBinder onBind(Intent intent) {
         return null;
@@ -125,6 +147,8 @@ public class BackgroundService extends Service implements MethodChannel.MethodCa
         FlutterBackgroundServicePlugin.servicePipe.removeListener(listener);
         methodChannel = null;
         dartEntrypoint = null;
+
+        releaseWakeLock();
         super.onDestroy();
     }
 
@@ -228,7 +252,7 @@ public class BackgroundService extends Service implements MethodChannel.MethodCa
             }
 
             Log.v(TAG, "Starting flutter engine for background service");
-            getLock(getApplicationContext()).acquire();
+            acquireWakeLockIfEnabled(getApplicationContext(), config);
 
             updateNotificationInfo();
 

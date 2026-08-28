@@ -91,6 +91,7 @@ public class FlutterBackgroundServicePlugin implements FlutterPlugin, MethodCall
                 boolean isForeground = arg.getBoolean("is_foreground_mode");
                 boolean autoStartOnBoot = arg.getBoolean("auto_start_on_boot");
                 boolean autoStart = arg.getBoolean("auto_start");
+                boolean acquireWakeLock = !arg.has("acquire_wake_lock") || arg.getBoolean("acquire_wake_lock");
                 String initialNotificationTitle = arg.isNull("initial_notification_title") ? null : arg.getString("initial_notification_title");
                 String initialNotificationContent = arg.isNull("initial_notification_content") ? null : arg.getString("initial_notification_content");
                 String notificationChannelId = arg.isNull("notification_channel_id") ? null : arg.getString("notification_channel_id");
@@ -111,6 +112,7 @@ public class FlutterBackgroundServicePlugin implements FlutterPlugin, MethodCall
                 config.setBackgroundHandle(backgroundHandle);
                 config.setIsForeground(isForeground);
                 config.setAutoStartOnBoot(autoStartOnBoot);
+                config.setAcquireWakeLock(acquireWakeLock);
                 config.setInitialNotificationTitle(initialNotificationTitle);
                 config.setInitialNotificationContent(initialNotificationContent);
                 config.setNotificationChannelId(notificationChannelId);

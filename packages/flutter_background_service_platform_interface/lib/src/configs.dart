@@ -49,6 +49,9 @@ class AndroidConfiguration {
   /// whether service can start automatically on boot
   final bool autoStartOnBoot;
 
+  /// whether the service should keep the CPU awake for its entire lifetime
+  final bool acquireWakeLock;
+
   /// whether service is foreground or background mode
   final bool isForegroundMode;
 
@@ -71,6 +74,7 @@ class AndroidConfiguration {
     required this.onStart,
     this.autoStart = true,
     this.autoStartOnBoot = true,
+    this.acquireWakeLock = true,
     required this.isForegroundMode,
     this.initialNotificationContent = 'Preparing',
     this.initialNotificationTitle = 'Background Service',

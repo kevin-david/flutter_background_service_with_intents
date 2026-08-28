@@ -1,0 +1,4 @@
+<manifest xmlns:tools="http://schemas.android.com/tools">
+    <uses-sdk
+        tools:overrideLibrary="androidx.window,androidx.window.java,androidx.fragment,androidx.activity,androidx.activity.ktx,androidx.annotation.experimental,androidx.core,androidx.core.ktx,androidx.lifecycle.livedata,androidx.lifecycle.livedata.core,androidx.lifecycle.livedata.core.ktx,androidx.lifecycle.process,androidx.lifecycle.runtime,androidx.lifecycle.runtime.ktx,androidx.lifecycle.service,androidx.lifecycle.viewmodel,androidx.lifecycle.viewmodel.savedstate,androidx.savedstate" />
+</manifest>

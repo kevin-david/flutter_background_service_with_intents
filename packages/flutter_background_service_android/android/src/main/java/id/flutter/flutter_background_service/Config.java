@@ -20,6 +20,16 @@ public class Config {
                 .apply();
     }
 
+    public boolean shouldAcquireWakeLock() {
+        return pref.getBoolean("acquire_wake_lock", true);
+    }
+
+    public void setAcquireWakeLock(boolean value) {
+        pref.edit()
+                .putBoolean("acquire_wake_lock", value)
+                .apply();
+    }
+
     public boolean isForeground() {
         return pref.getBoolean("is_foreground", false);
     }

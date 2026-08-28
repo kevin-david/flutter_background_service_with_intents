@@ -109,6 +109,7 @@ class FlutterBackgroundServiceAndroid extends FlutterBackgroundServicePlatform {
         "is_foreground_mode": androidConfiguration.isForegroundMode,
         "auto_start": androidConfiguration.autoStart,
         "auto_start_on_boot": androidConfiguration.autoStartOnBoot,
+        "acquire_wake_lock": androidConfiguration.acquireWakeLock,
         "initial_notification_content":
             androidConfiguration.initialNotificationContent,
         "initial_notification_title":
