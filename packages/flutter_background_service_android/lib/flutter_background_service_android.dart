@@ -71,17 +71,20 @@ class FlutterBackgroundServiceAndroid extends FlutterBackgroundServicePlatform {
   );
 
   StreamSubscription<dynamic>? _eventChannelListener;
+  void _listenForServiceEvents() {
+    _eventChannelListener ??=
+        _eventChannel.receiveBroadcastStream().listen((event) {
+      _controller.sink.add(event);
+    });
+  }
+
   Future<bool> configure({
     required IosConfiguration iosConfiguration,
     required AndroidConfiguration androidConfiguration,
   }) async {
     _channel.setMethodCallHandler(_handleMethodCall);
 
-    _eventChannelListener?.cancel();
-    _eventChannelListener =
-        _eventChannel.receiveBroadcastStream().listen((event) {
-      _controller.sink.add(event);
-    });
+    _listenForServiceEvents();
 
     final CallbackHandle? handle =
         PluginUtilities.getCallbackHandle(androidConfiguration.onStart);
@@ -109,6 +112,7 @@ class FlutterBackgroundServiceAndroid extends FlutterBackgroundServicePlatform {
         "is_foreground_mode": androidConfiguration.isForegroundMode,
         "auto_start": androidConfiguration.autoStart,
         "auto_start_on_boot": androidConfiguration.autoStartOnBoot,
+        "acquire_wake_lock": androidConfiguration.acquireWakeLock,
         "initial_notification_content":
             androidConfiguration.initialNotificationContent,
         "initial_notification_title":
@@ -144,6 +148,7 @@ class FlutterBackgroundServiceAndroid extends FlutterBackgroundServicePlatform {
 
   @override
   Stream<Map<String, dynamic>?> on(String method) {
+    _listenForServiceEvents();
     return _controller.stream.transform(
       StreamTransformer.fromHandlers(
         handleData: (data, sink) {

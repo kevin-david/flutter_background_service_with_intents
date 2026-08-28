@@ -10,6 +10,7 @@ import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
+import android.os.Binder;
 import android.content.pm.ServiceInfo;
 import android.os.Build;
 import android.os.Handler;
@@ -58,6 +59,7 @@ public class BackgroundService extends Service implements MethodChannel.MethodCa
     private String configForegroundTypes;
     private String[] foregroundTypes;
     private Handler mainHandler;
+    private final IBinder binder = new Binder();
 
     synchronized public static PowerManager.WakeLock getLock(Context context) {
         if (lockStatic == null) {
@@ -71,9 +73,31 @@ public class BackgroundService extends Service implements MethodChannel.MethodCa
         return lockStatic;
     }
 
+    static synchronized void acquireWakeLockIfEnabled(Context context, Config config) {
+        if (!config.shouldAcquireWakeLock()) {
+            return;
+        }
+
+        WakeLock wakeLock = getLock(context);
+        if (!wakeLock.isHeld()) {
+            wakeLock.acquire();
+        }
+    }
+
+    static synchronized void releaseWakeLock() {
+        if (lockStatic == null) {
+            return;
+        }
+
+        if (lockStatic.isHeld()) {
+            lockStatic.release();
+        }
+        lockStatic = null;
+    }
+
     @Override
     public IBinder onBind(Intent intent) {
-        return null;
+        return binder;
     }
 
     @Override
@@ -125,6 +149,8 @@ public class BackgroundService extends Service implements MethodChannel.MethodCa
         FlutterBackgroundServicePlugin.servicePipe.removeListener(listener);
         methodChannel = null;
         dartEntrypoint = null;
+
+        releaseWakeLock();
         super.onDestroy();
     }
 
@@ -228,7 +254,7 @@ public class BackgroundService extends Service implements MethodChannel.MethodCa
             }
 
             Log.v(TAG, "Starting flutter engine for background service");
-            getLock(getApplicationContext()).acquire();
+            acquireWakeLockIfEnabled(getApplicationContext(), config);
 
             updateNotificationInfo();
 

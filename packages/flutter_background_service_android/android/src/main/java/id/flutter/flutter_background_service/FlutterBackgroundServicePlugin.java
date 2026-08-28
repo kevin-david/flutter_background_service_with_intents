@@ -1,9 +1,12 @@
 package id.flutter.flutter_background_service;
 
 import android.app.ActivityManager;
+import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.content.ServiceConnection;
 import android.os.Handler;
+import android.os.IBinder;
 import android.util.Log;
 
 import androidx.annotation.NonNull;
@@ -36,6 +39,7 @@ public class FlutterBackgroundServicePlugin implements FlutterPlugin, MethodCall
     private final Map<Object, EventChannel.EventSink> eventSinks = new HashMap<>();
 
     private Context context;
+    private ServiceConnection backgroundServiceConnection;
 
     public static final Pipe servicePipe = new Pipe();
     public static final Pipe mainPipe = new Pipe();
@@ -73,11 +77,32 @@ public class FlutterBackgroundServicePlugin implements FlutterPlugin, MethodCall
         boolean isForeground = config.isForeground();
         Intent intent = new Intent(context, BackgroundService.class);
 
-        if (isForeground) {
-            ContextCompat.startForegroundService(context, intent);
-        } else {
-            context.startService(intent);
+        try {
+            if (isForeground) {
+                ContextCompat.startForegroundService(context, intent);
+            } else {
+                context.startService(intent);
+            }
+        } catch (IllegalStateException exception) {
+            bindService(intent);
         }
+    }
+
+    private void bindService(Intent intent) {
+        if (backgroundServiceConnection != null) return;
+
+        ServiceConnection connection = new ServiceConnection() {
+            @Override
+            public void onServiceConnected(ComponentName name, IBinder service) {}
+
+            @Override
+            public void onServiceDisconnected(ComponentName name) {}
+        };
+
+        if (!context.bindService(intent, connection, Context.BIND_AUTO_CREATE)) {
+            throw new IllegalStateException("Failed to bind background service");
+        }
+        backgroundServiceConnection = connection;
     }
 
     @Override
@@ -91,6 +116,7 @@ public class FlutterBackgroundServicePlugin implements FlutterPlugin, MethodCall
                 boolean isForeground = arg.getBoolean("is_foreground_mode");
                 boolean autoStartOnBoot = arg.getBoolean("auto_start_on_boot");
                 boolean autoStart = arg.getBoolean("auto_start");
+                boolean acquireWakeLock = !arg.has("acquire_wake_lock") || arg.getBoolean("acquire_wake_lock");
                 String initialNotificationTitle = arg.isNull("initial_notification_title") ? null : arg.getString("initial_notification_title");
                 String initialNotificationContent = arg.isNull("initial_notification_content") ? null : arg.getString("initial_notification_content");
                 String notificationChannelId = arg.isNull("notification_channel_id") ? null : arg.getString("notification_channel_id");
@@ -111,6 +137,7 @@ public class FlutterBackgroundServicePlugin implements FlutterPlugin, MethodCall
                 config.setBackgroundHandle(backgroundHandle);
                 config.setIsForeground(isForeground);
                 config.setAutoStartOnBoot(autoStartOnBoot);
+                config.setAcquireWakeLock(acquireWakeLock);
                 config.setInitialNotificationTitle(initialNotificationTitle);
                 config.setInitialNotificationContent(initialNotificationContent);
                 config.setNotificationChannelId(notificationChannelId);
@@ -167,6 +194,11 @@ public class FlutterBackgroundServicePlugin implements FlutterPlugin, MethodCall
 
     @Override
     public void onDetachedFromEngine(@NonNull FlutterPluginBinding binding) {
+        if (backgroundServiceConnection != null) {
+            context.unbindService(backgroundServiceConnection);
+            backgroundServiceConnection = null;
+        }
+
         mainPipe.removeListener(listener);
 
         channel.setMethodCallHandler(null);
